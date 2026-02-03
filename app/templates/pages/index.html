@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Concesionario</title>
+    <link href='https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css' rel='stylesheet'>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+
+    <nav class="sidebar">
+        <div class="brand">
+            <i class='bx bxs-car'></i> Zenith
+        </div>
+        
+        <a href="#" class="menu-item active">
+            <i class='bx bxs-dashboard'></i> Dashboard
+        </a>
+        
+        <div style="margin-top: auto;">
+            <a href="#" class="menu-item">
+                <i class='bx bx-log-out'></i> Salir
+            </a>
+        </div>
+    </nav>
+
+    <main class="main-content">
+        
+        <header>
+            <div class="subtitle">Bienvenido de nuevo</div>
+            <h1>Gestión de Concesionario</h1>
+        </header>
+
+        <div class="card">
+            <h2 id="form-title">
+                <i class='bx bx-plus-circle'></i> Agregar Nuevo Coche
+            </h2>
+            
+            <form id="cocheForm">
+                <input type="hidden" id="cocheId" value="">
+                
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="marca">Marca</label>
+                        <input type="text" id="marca" name="marca" placeholder="Ej. Toyota" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="modelo">Modelo</label>
+                        <input type="text" id="modelo" name="modelo" placeholder="Ej. Corolla" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="anio">Año</label>
+                        <input type="number" id="anio" name="anio" min="1900" max="2100" placeholder="2024" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="precio">Precio ($)</label>
+                        <input type="number" id="precio" name="precio" step="0.01" min="0" placeholder="0.00" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="combustible">Combustible</label>
+                        <select id="combustible" name="combustible" required>
+                            <option value="Gasolina">Gasolina</option>
+                            <option value="Diesel">Diesel</option>
+                            <option value="Eléctrico">Eléctrico</option>
+                            <option value="Híbrido">Híbrido</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="estado">Estado</label>
+                        <select id="estado" name="estado" required>
+                            <option value="Disponible">Disponible</option>
+                            <option value="Vendido">Vendido</option>
+                            <option value="Reservado">Reservado</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-buttons">
+                    <button type="submit" id="submitBtn" class="btn btn-primary">Guardar Coche</button>
+                    <button type="button" id="cancelBtn" class="btn btn-secondary" style="display:none;">Cancelar</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="card">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                <h2>Inventario Actual</h2>
+                <i class='bx bx-dots-horizontal-rounded' style="font-size: 1.5rem; color: #A3AED0; cursor: pointer;"></i>
+            </div>
+            
+            <div id="loading" class="loading">
+                <i class='bx bx-loader-alt bx-spin'></i> Cargando datos...
+            </div>
+            
+            <div class="table-container">
+                <table id="cochesTable" class="table" style="display:none;">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Marca</th>
+                            <th>Modelo</th>
+                            <th>Año</th>
+                            <th>Precio</th>
+                            <th>Combustible</th>
+                            <th>Estado</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="cochesBody">
+                        </tbody>
+                </table>
+            </div>
+            
+            <div id="noData" class="no-data" style="display:none;">
+                <i class='bx bx-folder-open'></i> No hay coches registrados
+            </div>
+        </div>
+
+    </main>
+
+    <script src="/static/js/main.js"></script>
+</body>
+</html>

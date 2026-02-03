@@ -2,41 +2,36 @@ from dotenv import load_dotenv, find_dotenv
 import os
 import mysql.connector
 from typing import List, Dict, Any, cast
-from mysql.connector.cursor import MySQLCursorDict  # opción C si la prefieres
+from mysql.connector.cursor import MySQLCursorDict
 
 # Carga .env desde la raíz
 load_dotenv(find_dotenv())
 
 def get_connection():
     return mysql.connector.connect(
-        host=os.getenv("DB_HOST", "localhost"),        # <— corregidos nombres
-        user=os.getenv("DB_USER", "root"),
-        password=os.getenv("DB_PASSWORD", ""),
-        database=os.getenv("DB_NAME", "clientes_db"),
+        host=os.getenv("DB_HOST", "localhost"),
+        user=os.getenv("DB_USER", "david_admin"),
+        password=os.getenv("DB_PASSWORD", "dzD3*j*2EcK8d/v4"),
+        database=os.getenv("DB_NAME", "concesionario_db"),
         port=int(os.getenv("DB_PORT", "3306")),
         charset="utf8mb4"
     )
 
-def fetch_all_clientes() -> List[Dict[str, Any]]:
+def fetch_all_coches() -> List[Dict[str, Any]]:
     """
-    Ejecuta SELECT * FROM clientes y devuelve una lista de dicts.
+    Obtiene todos los coches de la base de datos.
     """
     conn = None
     try:
         conn = get_connection()
-        # Opción C (anotación explícita del cursor):
         cur: MySQLCursorDict
-        cur = conn.cursor(dictionary=True)  # type: ignore[assignment]
+        cur = conn.cursor(dictionary=True)
         try:
             cur.execute(
-                "SELECT id, nombre, apellido, email, telefono, direccion FROM clientes;"
+                "SELECT id, marca, modelo, anio, precio, combustible, estado FROM coches;"
             )
-            # Opción A: cast para contentar al type checker
             rows = cast(List[Dict[str, Any]], cur.fetchall())
             return rows
-
-            # Opción B alternativa (sin cast):
-            # return [dict(row) for row in cur.fetchall()]
         finally:
             cur.close()
     finally:
@@ -44,16 +39,17 @@ def fetch_all_clientes() -> List[Dict[str, Any]]:
             conn.close()
 
 
-def insert_cliente(
-    nombre: str, 
-    apellido: str, 
-    email: str, 
-    telefono: str | None = None, 
-    direccion: str | None = None
+def insert_coche(
+    marca: str,
+    modelo: str,
+    anio: int,
+    precio: float,
+    combustible: str = 'Gasolina',
+    estado: str = 'Disponible'
 ) -> int:
     """
-    Inserta un nuevo cliente en la base de datos.
-    Retorna el ID del cliente insertado.
+    Inserta un nuevo coche en la base de datos.
+    Retorna el ID del coche insertado.
     """
     conn = None
     try:
@@ -62,10 +58,10 @@ def insert_cliente(
         try:
             cur.execute(
                 """
-                INSERT INTO clientes (nombre, apellido, email, telefono, direccion)
-                VALUES (%s, %s, %s, %s, %s)
+                INSERT INTO coches (marca, modelo, anio, precio, combustible, estado)
+                VALUES (%s, %s, %s, %s, %s, %s)
                 """,
-                (nombre, apellido, email, telefono, direccion)
+                (marca, modelo, anio, precio, combustible, estado)
             )
             conn.commit()
             return cur.lastrowid or 0
@@ -76,43 +72,20 @@ def insert_cliente(
             conn.close()
 
 
-def delete_cliente(cliente_id: int) -> bool:
+def fetch_coche_by_id(coche_id: int) -> Dict[str, Any] | None:
     """
-    Elimina un cliente de la base de datos por su ID.
-    Retorna True si se eliminó correctamente, False si no se encontró.
-    """
-    conn = None
-    try:
-        conn = get_connection()
-        cur = conn.cursor()
-        try:
-            cur.execute(
-                "DELETE FROM clientes WHERE id = %s",
-                (cliente_id,)
-            )
-            conn.commit()
-            return cur.rowcount > 0
-        finally:
-            cur.close()
-    finally:
-        if conn:
-            conn.close()
-
-
-def fetch_cliente_by_id(cliente_id: int) -> Dict[str, Any] | None:
-    """
-    Obtiene un cliente por su ID.
-    Retorna un dict con los datos del cliente o None si no existe.
+    Obtiene un coche por su ID.
+    Retorna un dict con los datos del coche o None si no existe.
     """
     conn = None
     try:
         conn = get_connection()
         cur: MySQLCursorDict
-        cur = conn.cursor(dictionary=True)  # type: ignore[assignment]
+        cur = conn.cursor(dictionary=True)
         try:
             cur.execute(
-                "SELECT id, nombre, apellido, email, telefono, direccion FROM clientes WHERE id = %s",
-                (cliente_id,)
+                "SELECT id, marca, modelo, anio, precio, combustible, estado FROM coches WHERE id = %s",
+                (coche_id,)
             )
             result = cur.fetchone()
             return dict(result) if result else None
@@ -123,17 +96,58 @@ def fetch_cliente_by_id(cliente_id: int) -> Dict[str, Any] | None:
             conn.close()
 
 
-def update_cliente(
-    cliente_id: int,
-    nombre: str,
-    apellido: str,
-    email: str,
-    telefono: str | None = None,
-    direccion: str | None = None
+def update_coche(
+    coche_id: int,
+    marca: str,
+    modelo: str,
+    anio: int,
+    precio: float,
+    combustible: str = 'Gasolina',
+    estado: str = 'Disponible'
 ) -> bool:
     """
-    Actualiza los datos de un cliente existente.
+    Actualiza los datos de un coche existente.
     Retorna True si se actualizó correctamente, False si no se encontró.
+    """
+    conn = None
+    try:
+        # Primero verificar que el coche existe
+        coche_actual = fetch_coche_by_id(coche_id)
+        if not coche_actual:
+            return False
+        
+        conn = get_connection()
+        cur = conn.cursor()
+        try:
+            cur.execute(
+                """
+                UPDATE coches 
+                SET marca = %s, modelo = %s, anio = %s, precio = %s, combustible = %s, estado = %s
+                WHERE id = %s
+                """,
+                (marca, modelo, anio, precio, combustible, estado, coche_id)
+            )
+            conn.commit()
+            
+            # Verificar que la actualización fue exitosa
+            cur.execute("SELECT COUNT(*) as cnt FROM coches WHERE id = %s AND marca = %s", (coche_id, marca))
+            resultado = cur.fetchone()
+            
+            return resultado[0] > 0
+        finally:
+            cur.close()
+    except Exception as e:
+        print(f"Error al actualizar: {e}")
+        return False
+    finally:
+        if conn:
+            conn.close()
+
+
+def delete_coche(coche_id: int) -> bool:
+    """
+    Elimina un coche de la base de datos por su ID.
+    Retorna True si se eliminó correctamente, False si no se encontró.
     """
     conn = None
     try:
@@ -141,12 +155,8 @@ def update_cliente(
         cur = conn.cursor()
         try:
             cur.execute(
-                """
-                UPDATE clientes 
-                SET nombre = %s, apellido = %s, email = %s, telefono = %s, direccion = %s
-                WHERE id = %s
-                """,
-                (nombre, apellido, email, telefono, direccion, cliente_id)
+                "DELETE FROM coches WHERE id = %s",
+                (coche_id,)
             )
             conn.commit()
             return cur.rowcount > 0

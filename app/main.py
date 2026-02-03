@@ -1,56 +1,66 @@
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import Response
+from fastapi.responses import Response, FileResponse
+from fastapi.staticfiles import StaticFiles
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, EmailStr, Field, field_validator
 from typing import Optional, List
 import re
+from pathlib import Path
 
 # Importamos las funciones que consultan/insertan/eliminan en MySQL
 from app.database import (
-    fetch_all_clientes, 
-    insert_cliente, 
-    delete_cliente,
-    fetch_cliente_by_id,
-    update_cliente
+    fetch_all_coches, 
+    insert_coche, 
+    delete_coche,
+    fetch_coche_by_id,
+    update_coche
 )
 
 
-# Modelo base con validaciones comunes
-class ClienteBase(BaseModel):
-    nombre: str = Field(
+# Modelo base para Coche con validaciones
+class CocheBase(BaseModel):
+    marca: str = Field(
         ...,
         min_length=2,
-        max_length=50,
-        description="Nombre del cliente. Solo letras, espacios y caracteres del español",
-        examples=["Juan", "María José"]
+        max_length=100,
+        description="Marca del coche",
+        examples=["Toyota", "Tesla", "Volkswagen"]
     )
-    apellido: str = Field(
+    modelo: str = Field(
         ...,
         min_length=2,
-        max_length=50,
-        description="Apellido del cliente. Solo letras, espacios y caracteres del español",
-        examples=["Pérez", "García López"]
+        max_length=100,
+        description="Modelo del coche",
+        examples=["Corolla", "Model 3", "Golf"]
     )
-    email: EmailStr = Field(
+    anio: int = Field(
         ...,
-        description="Email del cliente en formato válido",
-        examples=["juan.perez@example.com"]
+        ge=1900,
+        le=2100,
+        description="Año de fabricación",
+        examples=[2023, 2024, 2021]
     )
-    telefono: Optional[str] = Field(
-        None,
-        description="Teléfono del cliente. Formato: 7-15 dígitos, puede incluir + al inicio",
-        examples=["+34612345678", "612345678", "91 234 56 78"]
+    precio: float = Field(
+        ...,
+        gt=0,
+        description="Precio del coche",
+        examples=[25500.00, 42000.00]
     )
-    direccion: Optional[str] = Field(
-        None,
-        max_length=200,
-        description="Dirección del cliente. Máximo 200 caracteres",
-        examples=["Calle Mayor 123, Madrid", "Av. Principal 45, 2º A"]
+    combustible: str = Field(
+        default="Gasolina",
+        description="Tipo de combustible",
+        examples=["Gasolina", "Diesel", "Eléctrico", "Híbrido"]
+    )
+    estado: str = Field(
+        default="Disponible",
+        description="Estado del coche",
+        examples=["Disponible", "Vendido", "Reservado"]
     )
     
-    @field_validator('nombre', 'apellido')
+    @field_validator('marca', 'modelo')
     @classmethod
-    def validar_nombre_apellido(cls, v: str) -> str:
-        """Valida que nombre y apellido tengan formato correcto."""
+    def validar_marca_modelo(cls, v: str) -> str:
+        """Valida marca y modelo."""
         if not v or not v.strip():
             raise ValueError('El campo no puede estar vacío')
         
@@ -59,72 +69,80 @@ class ClienteBase(BaseModel):
         if len(v) < 2:
             raise ValueError('Debe tener al menos 2 caracteres')
         
-        if len(v) > 50:
-            raise ValueError('No puede exceder 50 caracteres')
+        if len(v) > 100:
+            raise ValueError('No puede exceder 100 caracteres')
         
-        # Solo letras, espacios, tildes y caracteres especiales del español
-        if not re.match(r'^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]+$', v):
-            raise ValueError('Solo se permiten letras y espacios')
-        
-        return v.title()  # Capitaliza cada palabra
+        return v.title()
     
-    @field_validator('telefono')
+    @field_validator('anio')
     @classmethod
-    def validar_telefono(cls, v: Optional[str]) -> Optional[str]:
-        """Valida el formato del teléfono."""
-        if v is None or v.strip() == '':
-            return None
-        
-        v = v.strip()
-        
-        # Elimina espacios, guiones y paréntesis para validar
-        telefono_limpio = re.sub(r'[\s\-\(\)]', '', v)
-        
-        # Debe contener solo dígitos y opcionalmente + al inicio
-        if not re.match(r'^\+?\d{7,15}$', telefono_limpio):
-            raise ValueError('Formato de teléfono inválido. Debe contener entre 7 y 15 dígitos')
-        
+    def validar_anio(cls, v: int) -> int:
+        """Valida el año."""
+        if v < 1900 or v > 2100:
+            raise ValueError('Año debe estar entre 1900 y 2100')
         return v
     
-    @field_validator('direccion')
+    @field_validator('precio')
     @classmethod
-    def validar_direccion(cls, v: Optional[str]) -> Optional[str]:
-        """Valida la dirección."""
-        if v is None or v.strip() == '':
-            return None
-        
+    def validar_precio(cls, v: float) -> float:
+        """Valida el precio."""
+        if v <= 0:
+            raise ValueError('El precio debe ser mayor a 0')
+        return round(v, 2)
+    
+    @field_validator('combustible', 'estado')
+    @classmethod
+    def validar_opciones(cls, v: str) -> str:
+        """Valida que combustible y estado sean valores válidos."""
         v = v.strip()
         
-        if len(v) > 200:
-            raise ValueError('La dirección no puede exceder 200 caracteres')
+        combustibles_validos = ['Gasolina', 'Diesel', 'Eléctrico', 'Híbrido']
+        estados_validos = ['Disponible', 'Vendido', 'Reservado']
+        
+        if v in combustibles_validos or v in estados_validos:
+            return v
         
         return v
 
 
-# Modelo para crear cliente (sin ID)
-class ClienteCreate(ClienteBase):
+# Modelo para crear coche (sin ID)
+class CocheCreate(CocheBase):
     pass
 
 
-# Modelo para actualizar cliente (sin ID)
-class ClienteUpdate(ClienteBase):
+# Modelo para actualizar coche (sin ID)
+class CocheUpdate(CocheBase):
     pass
 
 
-# Modelo completo de Cliente (con ID y validaciones)
-class Cliente(ClienteBase):
+# Modelo completo de Coche (con ID)
+class Coche(CocheBase):
     id: int
 
 
 app = FastAPI(
-    title="Clientes API REST",
-    description="API REST para gestión de clientes con MySQL | Desarrollado por Ing. Juan Carlos Sulbaran",
-    version="1.0.0",
-    contact={
-        "name": "Ing. Juan Carlos Sulbaran",
-        "email": "jsulbaran@ilerna.com"
-    }
+    title="Concesionario API REST",
+    description="API REST para gestión de coches en un concesionario",
+    version="1.0.0"
 )
+
+# Configurar CORS para permitir solicitudes del frontend
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],  # En producción, especificar los orígenes permitidos
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# Configurar archivos estáticos
+app.mount("/static", StaticFiles(directory="app/static"), name="static")
+
+# Ruta para servir el HTML principal
+@app.get("/", include_in_schema=False)
+async def root():
+    """Sirve la página HTML principal."""
+    return FileResponse("app/templates/pages/index.html", media_type="text/html")
 
 
 # --- Endpoint de health check ---
@@ -146,93 +164,97 @@ async def favicon():
     return Response(status_code=204)
 
 
-# --- Endpoint para listar todos los clientes ---
-@app.get("/clientes", response_model=List[Cliente])
-def listar_clientes():
+# --- Endpoint para listar todos los coches ---
+@app.get("/coches", response_model=List[Coche])
+def listar_coches():
     """
-    Obtiene la lista completa de clientes desde la base de datos.
+    Obtiene la lista completa de coches desde la base de datos.
     """
-    rows = fetch_all_clientes()
-    return [Cliente(**row) for row in rows]
+    rows = fetch_all_coches()
+    return [Coche(**row) for row in rows]
 
 
-# --- Endpoint para obtener un cliente por ID ---
-@app.get("/clientes/{cliente_id}", response_model=Cliente)
-def obtener_cliente(cliente_id: int):
+# --- Endpoint para obtener un coche por ID ---
+@app.get("/coches/{coche_id}", response_model=Coche)
+def obtener_coche(coche_id: int):
     """
-    Obtiene un cliente específico por su ID.
+    Obtiene un coche específico por su ID.
     """
-    cliente = fetch_cliente_by_id(cliente_id)
+    coche = fetch_coche_by_id(coche_id)
     
-    if not cliente:
-        raise HTTPException(status_code=404, detail="Cliente no encontrado")
+    if not coche:
+        raise HTTPException(status_code=404, detail="Coche no encontrado")
     
-    return Cliente(**cliente)
+    return Coche(**coche)
 
 
-# --- Endpoint para crear un nuevo cliente ---
-@app.post("/clientes", response_model=Cliente, status_code=201)
-def crear_cliente(cliente: ClienteCreate):
+# --- Endpoint para crear un nuevo coche ---
+@app.post("/coches", response_model=Coche, status_code=201)
+def crear_coche(coche: CocheCreate):
     """
-    Crea un nuevo cliente en la base de datos.
+    Crea un nuevo coche en la base de datos.
     Los datos son validados automáticamente por Pydantic.
     """
-    cliente_id = insert_cliente(
-        cliente.nombre,
-        cliente.apellido,
-        cliente.email,
-        cliente.telefono,
-        cliente.direccion
+    coche_id = insert_coche(
+        coche.marca,
+        coche.modelo,
+        coche.anio,
+        coche.precio,
+        coche.combustible,
+        coche.estado
     )
     
-    return Cliente(
-        id=cliente_id,
-        nombre=cliente.nombre,
-        apellido=cliente.apellido,
-        email=cliente.email,
-        telefono=cliente.telefono,
-        direccion=cliente.direccion
+    return Coche(
+        id=coche_id,
+        marca=coche.marca,
+        modelo=coche.modelo,
+        anio=coche.anio,
+        precio=coche.precio,
+        combustible=coche.combustible,
+        estado=coche.estado
     )
 
 
-# --- Endpoint para actualizar un cliente ---
-@app.put("/clientes/{cliente_id}", response_model=Cliente)
-def actualizar_cliente(cliente_id: int, cliente: ClienteUpdate):
+# --- Endpoint para actualizar un coche ---
+@app.put("/coches/{coche_id}", response_model=Coche)
+def actualizar_coche(coche_id: int, coche: CocheUpdate):
     """
-    Actualiza los datos de un cliente existente.
+    Actualiza los datos de un coche existente.
     Los datos son validados automáticamente por Pydantic.
     """
-    actualizado = update_cliente(
-        cliente_id,
-        cliente.nombre,
-        cliente.apellido,
-        cliente.email,
-        cliente.telefono,
-        cliente.direccion
+    # Verificar que el coche existe
+    coche_actual = fetch_coche_by_id(coche_id)
+    if not coche_actual:
+        raise HTTPException(status_code=404, detail="Coche no encontrado")
+    
+    # Realizar la actualización
+    actualizado = update_coche(
+        coche_id,
+        coche.marca,
+        coche.modelo,
+        coche.anio,
+        coche.precio,
+        coche.combustible,
+        coche.estado
     )
     
     if not actualizado:
-        raise HTTPException(status_code=404, detail="Cliente no encontrado")
+        raise HTTPException(status_code=400, detail="Error al actualizar el coche")
     
-    return Cliente(
-        id=cliente_id,
-        nombre=cliente.nombre,
-        apellido=cliente.apellido,
-        email=cliente.email,
-        telefono=cliente.telefono,
-        direccion=cliente.direccion
-    )
+    # Retornar los datos actualizados desde la BD
+    coche_actualizado = fetch_coche_by_id(coche_id)
+    return Coche(**coche_actualizado)
 
 
-# --- Endpoint para eliminar un cliente ---
-@app.delete("/clientes/{cliente_id}", status_code=204)
-def eliminar_cliente(cliente_id: int):
+# --- Endpoint para eliminar un coche ---
+@app.delete("/coches/{coche_id}", status_code=204)
+def eliminar_coche(coche_id: int):
     """
-    Elimina un cliente de la base de datos por su ID.
+    Elimina un coche de la base de datos por su ID.
     """
-    eliminado = delete_cliente(cliente_id)
+    eliminado = delete_coche(coche_id)
     
     if not eliminado:
-        raise HTTPException(status_code=404, detail="Cliente no encontrado")
+        raise HTTPException(status_code=404, detail="Coche no encontrado")
     
     return None

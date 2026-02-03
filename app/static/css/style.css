@@ -1,0 +1,351 @@
+/* Importamos la fuente 'Poppins' para ese look moderno */
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap');
+
+:root {
+    --primary-color: #4318FF;
+    --secondary-color: #2B3674;
+    --sidebar-gradient: linear-gradient(180deg, #868CFF 0%, #4318FF 100%);
+    --bg-color: #F4F7FE;
+    --card-bg: #FFFFFF;
+    --text-color: #2B3674;
+    --text-muted: #A3AED0;
+    --border-radius: 20px;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Poppins', sans-serif;
+}
+
+body {
+    background-color: var(--bg-color);
+    color: var(--text-color);
+    min-height: 100vh;
+    display: flex; /* Para poner sidebar y contenido lado a lado */
+}
+
+/* --- SIDEBAR LATERAL --- */
+.sidebar {
+    width: 280px;
+    background: var(--sidebar-gradient);
+    min-height: 100vh;
+    color: white;
+    padding: 30px;
+    position: fixed; /* Fija a la izquierda */
+    left: 0;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.brand {
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin-bottom: 50px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    text-align: center;
+    border-bottom: 1px solid rgba(255,255,255,0.2);
+    padding-bottom: 20px;
+}
+
+.menu-item {
+    display: flex;
+    align-items: center;
+    padding: 15px 20px;
+    color: rgba(255, 255, 255, 0.7);
+    text-decoration: none;
+    margin-bottom: 10px;
+    border-radius: 10px;
+    transition: all 0.3s ease;
+    font-weight: 500;
+}
+
+.menu-item:hover, .menu-item.active {
+    background: rgba(255, 255, 255, 0.15);
+    color: white;
+    font-weight: 600;
+    border-right: 4px solid white;
+}
+
+.menu-item i {
+    margin-right: 15px;
+    font-size: 1.2rem;
+}
+
+/* --- CONTENIDO PRINCIPAL --- */
+.main-content {
+    margin-left: 280px; /* Mismo ancho que la sidebar */
+    width: calc(100% - 280px);
+    padding: 40px;
+}
+
+header {
+    margin-bottom: 40px;
+}
+
+h1 {
+    font-size: 2rem;
+    color: var(--secondary-color);
+    font-weight: 700;
+    margin-bottom: 10px;
+}
+
+.subtitle {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+}
+
+/* --- TARJETAS (Cards) --- */
+.card {
+    background: var(--card-bg);
+    border-radius: var(--border-radius);
+    padding: 30px;
+    box-shadow: 0px 20px 40px rgba(112, 144, 176, 0.12); /* Sombra suave */
+    margin-bottom: 30px;
+}
+
+h2 {
+    color: var(--secondary-color);
+    font-size: 1.4rem;
+    margin-bottom: 25px;
+    font-weight: 700;
+}
+
+/* --- FORMULARIO --- */
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); /* Columnas responsivas */
+    gap: 20px;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+}
+
+.form-group label {
+    margin-bottom: 8px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--secondary-color);
+}
+
+.form-group input,
+.form-group select {
+    padding: 12px 15px;
+    border: 1px solid #E0E5F2;
+    border-radius: 10px; /* Bordes más redondos */
+    background-color: white;
+    color: var(--secondary-color);
+    font-size: 0.9rem;
+    outline: none;
+    transition: all 0.2s;
+}
+
+.form-group input:focus,
+.form-group select:focus {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 3px rgba(67, 24, 255, 0.1);
+}
+
+/* --- BOTONES --- */
+.form-buttons {
+    margin-top: 30px;
+    display: flex;
+    gap: 15px;
+}
+
+.btn {
+    padding: 12px 25px;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.9rem;
+    transition: transform 0.2s;
+}
+
+.btn:active {
+    transform: scale(0.98);
+}
+
+.btn-primary {
+    background-color: var(--primary-color);
+    color: white;
+}
+
+.btn-secondary {
+    background-color: #F4F7FE;
+    color: var(--secondary-color);
+}
+
+/* Botones de acción en la tabla */
+.btn-sm {
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 0.8rem;
+    margin-right: 5px;
+}
+.btn-info { background-color: #EFEFEF; color: var(--primary-color); }
+.btn-danger { background-color: #FFF5F5; color: #E53E3E; }
+
+/* Botones de icono en tabla */
+.btn-icon {
+    background: #f0f2f5;
+    border: none;
+    width: 36px;
+    height: 36px;
+    border-radius: 6px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    margin: 0 4px;
+    color: var(--text-color);
+    font-size: 1.1rem;
+}
+
+.btn-icon:hover {
+    background: #e0e3e8;
+    transform: scale(1.1);
+}
+
+.btn-icon.btn-danger {
+    color: #E53E3E;
+}
+
+.btn-icon.btn-danger:hover {
+    background: #E53E3E;
+    color: white;
+}
+
+/* --- TABLA --- */
+.table-container {
+    overflow-x: auto;
+}
+
+.table {
+    width: 100%;
+    border-collapse: separate; /* Necesario para bordes redondeados en filas si se quisiera */
+    border-spacing: 0;
+}
+
+.table thead th {
+    text-align: left;
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 15px 20px;
+    border-bottom: 1px solid #E0E5F2;
+}
+
+.table tbody td {
+    padding: 20px;
+    color: var(--secondary-color);
+    font-weight: 500;
+    font-size: 0.95rem;
+    border-bottom: 1px solid #F4F7FE;
+}
+
+.table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.table tbody tr:hover {
+    background-color: #F9FAFD;
+}
+
+/* --- ESTADO (Badge) --- */
+.badge {
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    display: inline-block;
+}
+
+.badge-success {
+    background: #d1fae5;
+    color: #065f46;
+}
+
+.badge-danger {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+.badge-warning {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+/* --- ALERTAS --- */
+.alert {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    color: white;
+    padding: 15px 20px;
+    border-radius: 8px;
+    font-weight: 500;
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    z-index: 9999;
+    animation: slideIn 0.3s ease-out;
+}
+
+.alert-success {
+    background: linear-gradient(135deg, #10b981, #059669);
+}
+
+.alert-error {
+    background: linear-gradient(135deg, #ef4444, #dc2626);
+}
+
+.alert-warning {
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+}
+
+.alert-info {
+    background: linear-gradient(135deg, #3b82f6, #2563eb);
+}
+
+@keyframes slideIn {
+    from {
+        transform: translateX(400px);
+        opacity: 0;
+    }
+    to {
+        transform: translateX(0);
+        opacity: 1;
+    }
+}
+
+@keyframes slideOut {
+    from {
+        transform: translateX(0);
+        opacity: 1;
+    }
+    to {
+        transform: translateX(400px);
+        opacity: 0;
+    }
+}
+
+/* Mensajes de carga */
+.loading, .no-data {
+    text-align: center;
+    padding: 40px;
+    color: var(--text-muted);
+}
+
+/* Responsive para móviles */
+@media (max-width: 768px) {
+    .sidebar { display: none; } /* Ocultar sidebar en móvil para simplificar */
+    .main-content { margin-left: 0; width: 100%; padding: 20px; }
+    .form-grid { grid-template-columns: 1fr; }
+}
